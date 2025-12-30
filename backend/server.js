@@ -16,7 +16,7 @@ const app = express();
 
 // CORS: Explicitly allow all origins for this assignment
 app.use(cors({
-    origin: process.env.FRONTEND_URL || '*', // Allow specific origin if set, else allow all
+    origin: process.env.FRONTEND_URL , // Allow specific origin if set, else allow all
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-test-now-ms']
 }));
@@ -26,6 +26,9 @@ app.use(cors({
 app.use(helmet({
     crossOriginResourcePolicy: false,
 }));
+
+
+app.use(express.json());
 
 // Health Check
 app.get("/api/healthz", (req, res) => {

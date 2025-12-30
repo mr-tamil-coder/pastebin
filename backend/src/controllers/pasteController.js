@@ -51,8 +51,13 @@ const createPaste = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Create Paste Error:", error);
-        res.status(500).json({ error: "Server Error" });
+    } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ error: error.message });
+        }
+        console.error("❌ Create Paste FAILED:", error);
+        console.error("Stack:", error.stack);
+        res.status(500).json({ error: "Server Error", details: error.message });
     }
 };
 
