@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const dotenv = require("dotenv");
 
 // Load env vars immediately
@@ -13,29 +14,25 @@ const pasteRoutes = require("./src/routes/pasteRoutes");
 
 const app = express();
 
+// Middleware: Connect to DB (Serverless Support)
+app.use(async (req, res, next) => {
+    if (mongoose.connection.readyState === 0) {
+        await connectDB();
+    }
+    next();
+});
+
+// CORS: Explicitly allow all origins for this assignment
+app.use(cors({
+    origin: process.env.FRONTEND_URL || '*', // Allow specific origin if set, else allow all
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-test-now-ms']
+}));
+
 // Security: Set Secure HTTP Headers
 // Disable crossOriginResourcePolicy to allow frontend to access resources
 app.use(helmet({
     crossOriginResourcePolicy: false,
-}));
-
-// Security: Rate Limiting
-const limiter = rateLimit({
-  windowMs: 10 * 60 * 1000, 
-  max: 100,
-  message: "Too many requests from this IP, please try again later."
-});
-app.use(limiter);
-
-// Security
-app.use(hpp());
-app.use(express.json({ limit: "10kb" }));
-
-// CORS: Explicitly allow all origins for this assignment
-app.use(cors({
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-test-now-ms']
 }));
 
 // Health Check
