@@ -15,16 +15,14 @@ const createPaste = async (req, res) => {
         const { content, ttl_seconds, max_views } = req.body;
 
         if (!content || typeof content !== 'string' || content.trim() === '') {
-            res.status(400);
-            throw new Error("Content is required and must be a non-empty string");
+            return res.status(400).json({ error: "Content is required and must be a non-empty string" });
         }
 
         let expiresAt = null;
         if (ttl_seconds) {
              const ttl = parseInt(ttl_seconds);
              if (!Number.isInteger(ttl) || ttl < 1) {
-                res.status(400);
-                throw new Error("ttl_seconds must be an integer >= 1");
+                return res.status(400).json({ error: "ttl_seconds must be an integer >= 1" });
              }
             expiresAt = new Date(Date.now() + ttl * 1000);
         }
@@ -33,8 +31,7 @@ const createPaste = async (req, res) => {
         if (max_views) {
             const views = parseInt(max_views);
             if (!Number.isInteger(views) || views < 1) {
-                res.status(400);
-                throw new Error("max_views must be an integer >= 1");
+                return res.status(400).json({ error: "max_views must be an integer >= 1" });
             }
             maxViews = views;
         }
@@ -45,7 +42,7 @@ const createPaste = async (req, res) => {
             maxViews
         });
 
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const frontendUrl = process.env.FRONTEND_URL;
         const url = `${frontendUrl}/p/${paste._id}`;
 
         res.status(201).json({
@@ -54,36 +51,34 @@ const createPaste = async (req, res) => {
         });
 
     } catch (error) {
-        console.log("Error ",error);
-        
-        next(error);
+        console.error("Create Paste Error:", error);
+        res.status(500).json({ error: "Server Error" });
     }
 };
 
 // Get a paste
-const getPaste = async (req, res, next) => {
+const getPaste = async (req, res) => {
     try {
         const { id } = req.params;
         const now = getCurrentTime(req);
 
-        // This might throw CastError if ID format is invalid
+        // Check if ID is a valid ID (Mongoose/NanoID behavior - though findById accepts any string for _id if it was set manually, but we use nanoid)
+        // If we were using ObjectId, we'd check validity here. Since we use strings (nanoid), we rely on findById returning null.
+
         const paste = await Paste.findById(id);
 
         if (!paste) {
-            res.status(404);
-            throw new Error("Paste not found");
+            return res.status(404).json({ error: "Paste not found" });
         }
 
         // 1. Check Time Expiration
         if (paste.expiresAt && now > new Date(paste.expiresAt)) {
-            res.status(404);
-            throw new Error("Paste expired (time)");
+            return res.status(404).json({ error: "Paste expired (time)" });
         }
 
         // 2. Check View Limit
         if (paste.maxViews !== null && paste.views >= paste.maxViews) {
-             res.status(404);
-             throw new Error("Paste expired (views)");
+             return res.status(404).json({ error: "Paste expired (views)" });
         }
 
         // Increment Views
@@ -105,7 +100,12 @@ const getPaste = async (req, res, next) => {
         });
 
     } catch (error) {
-        next(error);
+        // Handle Mongoose CastError (e.g. if we switched to ObjectIds later)
+        if (error.name === 'CastError') {
+             return res.status(404).json({ error: "Paste not found" });
+        }
+        console.error("Get Paste Error:", error);
+        res.status(500).json({ error: "Server Error" });
     }
 };
 

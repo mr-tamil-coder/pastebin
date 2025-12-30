@@ -10,7 +10,6 @@ const rateLimit = require("express-rate-limit");
 const hpp = require("hpp");
 const connectDB = require("./src/config/db");
 const pasteRoutes = require("./src/routes/pasteRoutes");
-const { errorHandler, notFound } = require("./src/middleware/errorMiddleware");
 
 const app = express();
 
@@ -54,9 +53,10 @@ app.get("/api/healthz", (req, res) => {
 // Routes
 app.use("/api/pastes", pasteRoutes);
 
-// Error Handling (Must be last)
-app.use(notFound);
-app.use(errorHandler);
+// 404 for undefined routes
+app.use((req, res, next) => {
+    res.status(404).json({ error: `Not Found - ${req.originalUrl}` });
+});
 
 const PORT = process.env.PORT || 5000;
 
@@ -71,8 +71,14 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () =>
-        console.log(`Server running on http://localhost:${PORT}`)
+        console.log(`Server running on :${PORT}`)
     );
 };
 
-startServer();
+// For Vercel (Serverless)
+module.exports = app;
+
+// For Local Development
+if (process.env.NODE_ENV !== 'production') {
+    startServer();
+}

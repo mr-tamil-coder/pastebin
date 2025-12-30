@@ -12,7 +12,8 @@ const PasteView = () => {
   useEffect(() => {
     const fetchPaste = async () => {
       try {
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/pastes';
+        const API_URL = import.meta.env.VITE_API_URL;
+        if (!API_URL) throw new Error("VITE_API_URL is not defined");
         const response = await axios.get(`${API_URL}/${id}`);
         setPaste(response.data);
       } catch (err) {
