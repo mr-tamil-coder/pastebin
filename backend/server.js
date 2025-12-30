@@ -14,14 +14,6 @@ const pasteRoutes = require("./src/routes/pasteRoutes");
 
 const app = express();
 
-// Middleware: Connect to DB (Serverless Support)
-app.use(async (req, res, next) => {
-    if (mongoose.connection.readyState === 0) {
-        await connectDB();
-    }
-    next();
-});
-
 // CORS: Explicitly allow all origins for this assignment
 app.use(cors({
     origin: process.env.FRONTEND_URL || '*', // Allow specific origin if set, else allow all
@@ -72,10 +64,4 @@ const startServer = async () => {
     );
 };
 
-// For Vercel (Serverless)
-module.exports = app;
-
-// For Local Development
-if (process.env.NODE_ENV !== 'production') {
-    startServer();
-}
+startServer();
